@@ -1,40 +1,62 @@
-Запись сетевого трафика вкладки в HAR, просмотр запросов и повтор GraphQL от имени администратора (ISSO).
+Record tab network traffic to HAR, inspect requests, and replay GraphQL (Send) using your settings.
 
 
-Установка
+Installation
 
-1. Распакуйте архив расширения.
-2. Откройте chrome://extensions
-3. Включите «Режим разработчика».
-4. Нажмите «Загрузить распакованное» и укажите папку с расширением.
+1. Open the Chrome Web Store.
+2. Find “Network HAR Recorder”.
+3. Click Install → Add extension.
 
-
-Запись логов
-
-1. Откройте CX Workspace.
-2. В popup нажмите «Старт».
-3. Выполните нужный сценарий в приложении.
-4. Нажмите «Стоп» — сохранится файл network-*.zip с HAR внутри.
+Help inside the extension: popup → Info.
 
 
-Просмотр HAR
+Settings (Send)
 
-1. В popup нажмите «Открыть».
-2. Выберите файл .har или .zip с .har внутри.
-3. Откроется viewer: таблица запросов, фильтр, GraphQL only.
-4. Для GraphQL-запросов доступны Postman URL, Request, Variables и копирование.
-
-
-Send admin (ISSO)
-
-1. В viewer раскройте блок «ISSO admin».
-2. Введите admin_login и admin_password — учётные данные администратора ISSO (задаёте самостоятельно).
-3. Нажмите «Сохранить» — данные хранятся только локально в Chrome.
-4. Выберите GraphQL-запрос в таблице и нажмите «Send admin».
-5. Ответ появится в панели Response (статус и время запроса).
+1. In the popup click Settings, or Settings in the viewer.
+2. Enter Token URL, Client ID, Login, Password (OAuth password grant).
+3. Optionally configure Send headers (default: x-login → {login}, plus 3 custom rows).
+4. Optionally configure GraphQL URL rewrite:
+   • Workspace domain suffix — e.g. example.com
+   • API host template — e.g. {stand}.api.example.com
+   • API gateway prefix — path prefix to strip, e.g. /api-gw
+5. Click Save. Data is stored locally in Chrome only.
 
 
-Ошибки при открытии файла
+Recording
 
-• Файл .json или другой формат — можно открыть только .har или .zip с HAR внутри.
-• ZIP без .har — «В ZIP нет HAR-файла».
+1. Open the page you want to capture in a tab.
+2. In the popup click Start.
+3. Perform your scenario in the app.
+4. Click Stop — a network-*.zip file with HAR inside will be saved.
+
+While recording, Chrome shows: “Network HAR Recorder” started debugging this browser. Cancel in that banner stops debugging.
+
+
+View HAR
+
+1. In the popup click Open.
+2. Choose a .har file or .zip containing a .har file.
+3. The viewer opens: request table, filter, GraphQL only.
+4. For GraphQL: Postman URL, Request, Variables, and copy actions.
+
+
+Send
+
+1. Fill in settings (see above).
+2. Select a GraphQL request in the table and click Send.
+3. The request goes to the URL from HAR (rewritten if configured in settings).
+4. The response appears in the Response panel (status and timing).
+
+
+File open errors
+
+• .json or other formats — only .har or .zip with HAR inside is supported.
+• ZIP without .har — “No HAR file in ZIP”.
+
+
+Privacy
+
+• HAR recording and settings stay local; the extension developer does not receive them.
+• Send sends your credentials to your Token URL and GraphQL to the HAR URL — only when you click Send.
+• Full policy: https://nikhailor-dev.github.io/network-har-recorder/privacy.html
+• Contact: nikhailor@gmail.com

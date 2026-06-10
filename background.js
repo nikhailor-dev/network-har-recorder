@@ -48,9 +48,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         sendResponse(getViewerHar(message.id));
         return;
       }
-      if (message.action === 'sendGraphqlAdmin') {
+      if (message.action === 'getAuthConfigured') {
+        sendResponse(await getAuthConfigured());
+        return;
+      }
+      if (message.action === 'sendGraphql') {
         try {
-          sendResponse(await sendGraphqlAsAdmin(message.url, message.payload));
+          sendResponse(await sendGraphql(message.url, message.payload));
         } catch (e) {
           sendResponse({ ok: false, error: String(e.message || e) });
         }
@@ -66,10 +70,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 async function startRecording(tabId) {
   if (state.recording) {
-    return { ok: false, error: 'Запись уже идёт' };
+    return { ok: false, error: 'Recording already in progress' };
   }
   if (!tabId) {
-    return { ok: false, error: 'Нет активной вкладки' };
+    return { ok: false, error: 'No active tab' };
   }
 
   state.entries.clear();
@@ -83,7 +87,7 @@ async function startRecording(tabId) {
 
 async function stopRecording() {
   if (!state.recording || state.tabId == null) {
-    return { ok: false, error: 'Запись не запущена' };
+    return { ok: false, error: 'Recording not started' };
   }
 
   const tabId = state.tabId;
@@ -218,7 +222,7 @@ function buildHar(entries) {
   return {
     log: {
       version: '1.2',
-      creator: { name: 'Network HAR Recorder WS', version: chrome.runtime.getManifest().version },
+      creator: { name: chrome.runtime.getManifest().name, version: chrome.runtime.getManifest().version },
       pages: [],
       entries: sorted,
     },
@@ -227,7 +231,7 @@ function buildHar(entries) {
 
 async function openHarViewer(har, harFileName) {
   if (!har?.log?.entries) {
-    return { ok: false, error: 'Пустой HAR' };
+    return { ok: false, error: 'Empty HAR' };
   }
 
   const id = crypto.randomUUID();
@@ -244,7 +248,7 @@ async function openHarViewer(har, harFileName) {
 function getViewerHar(id) {
   const payload = pendingViewerHars.get(id);
   if (!payload) {
-    return { ok: false, error: 'HAR не найден или сессия истекла' };
+    return { ok: false, error: 'HAR not found or session expired' };
   }
   pendingViewerHars.delete(id);
   return { ok: true, har: payload.har, harFileName: payload.harFileName };
@@ -331,62 +335,115 @@ function sendCommand(tabId, method, params) {
   });
 }
 
-// --- ISSO / Send admin ---
+// --- Send (OAuth from settings) ---
 
-const ISSO_URL = 'https://isso-dev.mts.ru/auth/realms/mts/protocol/openid-connect/token';
-const ISSO_CLIENT = 'cx-platform-dev-front';
 const tokenCache = new Map();
 
-async function getAdminBearerToken() {
-  const { adminLogin, adminPassword } = await chrome.storage.local.get(['adminLogin', 'adminPassword']);
-  const login = adminLogin?.trim();
-  const password = adminPassword;
-  if (!login || !password) {
-    throw new Error('Укажите admin_login и admin_password в viewer (ISSO admin).');
+const DEFAULT_CUSTOM_HEADERS = [{ name: 'x-login', value: '{login}' }];
+
+function resolveHeaderValue(template, login) {
+  return String(template ?? '').replace(/\{login\}/g, login || '');
+}
+
+async function getCustomHeaders() {
+  const { customHeaders } = await chrome.storage.local.get(['customHeaders']);
+  const list = Array.isArray(customHeaders) && customHeaders.length
+    ? customHeaders
+    : DEFAULT_CUSTOM_HEADERS;
+  return list.filter((h) => h?.name?.trim());
+}
+
+async function buildSendHeaders(token, login) {
+  const headers = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    Authorization: token,
+  };
+  for (const h of await getCustomHeaders()) {
+    headers[h.name.trim()] = resolveHeaderValue(h.value, login);
+  }
+  return headers;
+}
+
+async function getAuthSettings() {
+  const [local, session] = await Promise.all([
+    chrome.storage.local.get(['tokenUrl', 'clientId', 'authLogin', 'authPassword', 'savePassword']),
+    chrome.storage.session.get(['authPassword']),
+  ]);
+
+  let authPassword = session.authPassword;
+  if (!authPassword && local.savePassword !== false) {
+    authPassword = local.authPassword;
   }
 
-  const cacheKey = `${login}`;
+  return {
+    tokenUrl: local.tokenUrl,
+    clientId: local.clientId,
+    authLogin: local.authLogin,
+    authPassword,
+  };
+}
+
+async function getAuthConfigured() {
+  const { tokenUrl, clientId, authLogin, authPassword } = await getAuthSettings();
+  const configured = Boolean(
+    tokenUrl?.trim() && clientId?.trim() && authLogin?.trim() && authPassword,
+  );
+  return { ok: true, configured, login: authLogin?.trim() || '' };
+}
+
+async function getBearerToken() {
+  const { tokenUrl, clientId, authLogin, authPassword } = await getAuthSettings();
+  const url = tokenUrl?.trim();
+  const client = clientId?.trim();
+  const login = authLogin?.trim();
+  const password = authPassword;
+
+  if (!url || !client || !login || !password) {
+    throw new Error('Set Token URL, Client ID, Login, and Password in extension settings.');
+  }
+
+  const cacheKey = `${url}|${client}|${login}`;
   const cached = tokenCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return { token: cached.token, login };
   }
 
-  const response = await fetch(ISSO_URL, {
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'password',
-      client_id: ISSO_CLIENT,
+      client_id: client,
       username: login,
       password,
     }),
   });
 
   const text = await response.text();
-  if (!response.ok) throw new Error(`ISSO ${response.status}: ${text.slice(0, 240)}`);
+  if (!response.ok) {
+    throw new Error(`Token ${response.status}: ${text.slice(0, 240)}`);
+  }
 
   const json = JSON.parse(text);
-  if (!json.access_token) throw new Error('ISSO: access_token отсутствует');
+  if (!json.access_token) {
+    throw new Error('Token response missing access_token');
+  }
 
   const token = `Bearer ${json.access_token}`;
   tokenCache.set(cacheKey, { token, expiresAt: Date.now() + 10 * 60 * 1000 });
   return { token, login };
 }
 
-async function sendGraphqlAsAdmin(url, payload) {
-  if (!url || url === '—') throw new Error('Нет URL для отправки');
-  if (!payload?.query) throw new Error('Нет GraphQL query');
+async function sendGraphql(url, payload) {
+  if (!url || url === '—') throw new Error('No URL to send');
+  if (!payload?.query) throw new Error('No GraphQL query');
 
   const startedAt = performance.now();
-  const { token, login } = await getAdminBearerToken();
+  const { token, login } = await getBearerToken();
   const response = await fetch(url, {
     method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      Authorization: token,
-      'x-login': login,
-    },
+    headers: await buildSendHeaders(token, login),
     body: JSON.stringify(payload),
   });
 

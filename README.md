@@ -1,28 +1,32 @@
-# Network HAR Recorder WS
+# Network HAR Recorder
 
-Chrome-расширение (MV3): запись Network вкладки → HAR в ZIP, просмотр, Send admin (ISSO).
+Chrome extension (MV3): record tab network traffic → HAR in ZIP, viewer, Send (OAuth from settings).
 
-**Репозиторий:** https://gitlab.services.mts.ru/customer-experience/autotests/network-har-recorder-ws
+**GitHub:** https://github.com/nikhailor-dev/network-har-recorder
+## Installation (users)
 
-## Установка
+Chrome Web Store → find **Network HAR Recorder** → **Install**.
 
-1. Скачать `network-har-recorder-ws-v*.zip` из CI (Job **package**) или собрать локально.
-2. Распаковать → Chrome → `chrome://extensions` → **Режим разработчика** → **Загрузить распакованное**.
+In-extension help: popup → **Info** (`guide.txt`).
 
-Справка для пользователя — кнопка **Информация** в popup (`guide.txt`).
-
-## Сборка
+## Development and build
 
 ```bat
 build.bat
 ```
 
-Артефакт: `dist/network-har-recorder-ws-v<version>.zip`
+Before first build (or after icon changes): `powershell -File scripts/generate-icons.ps1`
 
-## Разработка
+Artifact: `dist/network-har-recorder-v<version>.zip` (extension files only, no README).
 
-Load unpacked — корень репозитория. После правок — **Обновить** в `chrome://extensions`.
+Load unpacked from repo root → `chrome://extensions` → **Reload** after changes.
 
-## Состав репозитория
+## Privacy policy (Chrome Web Store)
 
-Только файлы расширения: `manifest.json`, `background.js`, `viewer.js`, `popup.*`, `har-utils.js`, `zip.js`, `open.*`, `info.*`, `guide.txt`, скрипты сборки.
+Contact: **nikhailor@gmail.com**  
+URL: **`https://nikhailor-dev.github.io/network-har-recorder/privacy.html`**  
+Data use / justifications: `docs/CWS-DATA-USE.md`
+
+## Repository contents
+
+`manifest.json`, `background.js`, `viewer.js`, `popup.*`, `options.*`, `har-utils.js`, `zip.js`, `open.*`, `info.*`, `guide.txt`, build scripts.

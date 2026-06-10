@@ -1,7 +1,7 @@
 document.getElementById('version').textContent = `v${chrome.runtime.getManifest().version}`;
 
 fetch(chrome.runtime.getURL('guide.txt'))
-  .then((r) => (r.ok ? r.text() : Promise.reject(new Error('Инструкция не найдена'))))
+  .then((r) => (r.ok ? r.text() : Promise.reject(new Error('Guide not found'))))
   .then((text) => {
     document.getElementById('guide').textContent = text.trim();
   })

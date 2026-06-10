@@ -1,14 +1,14 @@
-// --- HAR / файлы ---
+// --- HAR / files ---
 
 function parseHarText(text) {
   let har;
   try {
     har = JSON.parse(text);
   } catch {
-    throw new Error('Не удалось прочитать HAR (неверный JSON)');
+    throw new Error('Failed to read HAR (invalid JSON)');
   }
   if (!har?.log?.entries || !Array.isArray(har.log.entries)) {
-    throw new Error('Файл не похож на HAR 1.2 (нет log.entries)');
+    throw new Error('File is not HAR 1.2 (missing log.entries)');
   }
   return har;
 }
@@ -24,9 +24,9 @@ function parseHarFile(bytes, fileName = '') {
     return { har: parseHarText(entry.text), harFileName: entry.fileName };
   }
   if (baseName.endsWith('.json')) {
-    throw new Error('JSON без .har нельзя открыть. Нужен .har или .zip с HAR внутри.');
+    throw new Error('Plain .json cannot be opened. Use .har or .zip with HAR inside.');
   }
-  throw new Error('Можно открыть только .har или .zip с HAR внутри');
+  throw new Error('Only .har or .zip with HAR inside is supported');
 }
 
 function harFileNameFromSource(sourceName) {
@@ -42,7 +42,7 @@ function getRawRequestBody(entry) {
   return param ? String(param.value) : null;
 }
 
-// --- таблица ---
+// --- table ---
 
 function formatBytes(size) {
   if (size == null || Number.isNaN(size)) return '—';
@@ -128,7 +128,11 @@ function formatGraphqlQuery(query) {
   return lines.join('\n');
 }
 
-function buildPostmanUrl(entry) {
+function escapeRegex(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildPostmanUrl(entry, config = {}) {
   const sourceUrl = entry?.request?.url || '';
   if (!sourceUrl) return { url: '', sourceUrl: '' };
 
@@ -138,28 +142,34 @@ function buildPostmanUrl(entry) {
   parsed.search = '';
   parsed.hash = '';
 
-  const stand = parsed.host.match(/^([a-z0-9-]+)\.(?:api\.)?cx-workspace\.mts-corp\.ru$/i);
-  if (stand) {
-    let path = parsed.pathname.replace(/^\/api-gw/, '');
-    const payload = parseGraphqlPayload(entry);
-    const hint = payload ? `${payload.operationName || ''}\n${payload.query || ''}` : '';
-    if (/\bsmartSearch\b/.test(hint) || /clientSmartSearch/i.test(hint)) {
-      path = '/search-api/graphql';
-    } else {
+  const workspaceSuffix = (config.workspaceSuffix || '').trim().replace(/^\.|\.$/g, '');
+  const apiGatewayPrefix = config.apiGatewayPrefix ?? '/api-gw';
+  const apiHostTemplate = (config.apiHostTemplate || '').trim();
+
+  if (workspaceSuffix) {
+    const suffixPattern = escapeRegex(workspaceSuffix);
+    const stand = parsed.host.match(new RegExp(`^([a-z0-9-]+)\\.(?:api\\.)?${suffixPattern}$`, 'i'));
+    if (stand) {
+      let path = parsed.pathname;
+      if (apiGatewayPrefix && path.startsWith(apiGatewayPrefix)) {
+        path = path.slice(apiGatewayPrefix.length) || '/';
+      }
       const m = path.match(/(\/[a-z0-9-]+\/graphql)\/?$/i);
       path = m ? m[1] : path.replace(/\/$/, '') || '/graphql';
+      const template = apiHostTemplate || `{stand}.api.${workspaceSuffix}`;
+      const apiHost = template.replace(/\{stand\}/gi, stand[1].toLowerCase());
+      return { url: `https://${apiHost}${path}`, sourceUrl };
     }
-    return { url: `https://${stand[1].toLowerCase()}.api.cx-workspace.mts-corp.ru${path}`, sourceUrl };
   }
 
-  if (parsed.pathname.includes('/api-gw/')) {
-    parsed.pathname = parsed.pathname.replace(/^\/api-gw/, '');
+  if (apiGatewayPrefix && parsed.pathname.startsWith(apiGatewayPrefix)) {
+    parsed.pathname = parsed.pathname.slice(apiGatewayPrefix.length) || '/';
   }
   return { url: parsed.toString(), sourceUrl };
 }
 
-function formatPostmanParts(entry) {
-  const { url, sourceUrl } = buildPostmanUrl(entry);
+function formatPostmanParts(entry, config = {}) {
+  const { url, sourceUrl } = buildPostmanUrl(entry, config);
   const method = (entry?.request?.method || 'GET').toUpperCase();
   const text = getRawRequestBody(entry);
   const empty = {

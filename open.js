@@ -29,9 +29,9 @@ fileInput.addEventListener('change', async () => {
       harFileName: harFileNameFromSource(harFileName || file.name),
     });
     if (!result?.ok) {
-      throw new Error(result.error || 'Не удалось открыть HAR');
+      throw new Error(result.error || 'Failed to open HAR');
     }
-    okEl.textContent = 'Viewer открыт в новой вкладке.';
+    okEl.textContent = 'Viewer opened in a new tab.';
     setTimeout(() => window.close(), 600);
   } catch (e) {
     errorEl.textContent = e.message || String(e);

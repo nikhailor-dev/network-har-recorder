@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Network HAR Recorder WS</title>
+  <title>Network HAR Recorder</title>
   <style>
     body {
       margin: 0;
@@ -48,7 +48,7 @@
     #startBtn { background: #2e7d32; color: #fff; }
     #stopBtn { background: #c62828; color: #fff; }
     #openBtn { background: #1565c0; color: #fff; }
-    #infoBtn { background: #5f6368; color: #fff; margin-top: 6px; width: 100%; }
+    #settingsBtn, #infoBtn { background: #5f6368; color: #fff; margin-top: 6px; width: 100%; }
     .hint {
       margin-top: 10px;
       font-size: 12px;
@@ -61,20 +61,86 @@
       font-size: 12px;
       white-space: pre-wrap;
     }
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.45);
+    }
+    .confirm-overlay[hidden] {
+      display: none;
+    }
+    .confirm-dialog {
+      width: 100%;
+      max-width: 300px;
+      padding: 14px 14px 12px;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+    }
+    .confirm-dialog h2 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+    .confirm-dialog p {
+      margin: 0 0 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #3c4043;
+    }
+    .confirm-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .confirm-actions button {
+      flex: 0 0 auto;
+      min-width: 72px;
+      padding: 8px 14px;
+    }
+    #confirmCancel {
+      background: #fff;
+      color: #3c4043;
+      border: 1px solid #dadce0;
+    }
+    #confirmOk {
+      background: #2e7d32;
+      color: #fff;
+    }
   </style>
 </head>
 <body>
-  <h1>Network HAR Recorder WS</h1>
+  <h1>Network HAR Recorder</h1>
   <div id="version" class="version"></div>
-  <div id="status" class="status">Остановлено</div>
+  <div id="status" class="status">Stopped</div>
   <div class="buttons">
-    <button id="startBtn" type="button">Старт</button>
-    <button id="stopBtn" type="button" disabled>Стоп</button>
-    <button id="openBtn" type="button">Открыть</button>
+    <button id="startBtn" type="button">Start</button>
+    <button id="stopBtn" type="button" disabled>Stop</button>
+    <button id="openBtn" type="button">Open</button>
   </div>
-  <button id="infoBtn" type="button">Информация</button>
-  <p class="hint">Открыть → вкладка выбора .har или .zip с HAR внутри.</p>
+  <button id="settingsBtn" type="button">Settings</button>
+  <button id="infoBtn" type="button">Info</button>
+  <p class="hint">Start records all traffic on the active tab. Chrome shows: “Network HAR Recorder” started debugging this browser.</p>
   <div id="error" class="error"></div>
+
+  <div id="startConfirm" class="confirm-overlay" hidden>
+    <div class="confirm-dialog" role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+      <h2 id="confirmTitle">Start recording?</h2>
+      <p id="confirmText">
+        <strong>All network traffic</strong> on the active tab will be recorded (URLs, headers, request and response bodies).
+        Chrome shows “Network HAR Recorder” started debugging this browser (Cancel in that banner stops debugging). This is normal — it goes away after Stop.
+      </p>
+      <div class="confirm-actions">
+        <button id="confirmCancel" type="button">Cancel</button>
+        <button id="confirmOk" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Network HAR Recorder</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 32px 20px 48px;
+      font: 16px/1.6 system-ui, sans-serif;
+      color: #202124;
+      background: #fff;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 1.75rem; margin: 0 0 8px; }
+    h2 { font-size: 1.15rem; margin: 28px 0 8px; }
+    p, li { margin: 0 0 10px; }
+    ul { margin: 0 0 12px 20px; padding: 0; }
+    .meta { color: #5f6368; font-size: 14px; margin-bottom: 24px; }
+    .note {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #f8f9fa;
+      border: 1px solid #eceff1;
+      font-size: 14px;
+    }
+    a { color: #1a73e8; }
+    code { font-size: 0.92em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="meta"><strong>Network HAR Recorder</strong> · Last updated: 10 June 2026</p>
+
+    <h2>1. Who we are</h2>
+    <p>
+      <strong>Network HAR Recorder</strong> is a Chrome extension (Manifest V3) that lets you
+      record network traffic from the active browser tab, export HAR files, inspect them, and
+      optionally replay GraphQL requests using credentials you configure.
+    </p>
+    <p>
+      The extension developer does <strong>not</strong> operate backend servers for this product
+      and does <strong>not</strong> receive analytics or usage telemetry from the extension.
+    </p>
+
+    <h2>2. Data processed by the extension</h2>
+
+    <h3>2.1 Stored locally (Chrome <code>storage.local</code> and <code>storage.session</code>)</h3>
+    <ul>
+      <li>OAuth settings you enter: Token URL, Client ID, login</li>
+      <li>Password: in <code>storage.session</code> by default (cleared when the browser closes); optionally in <code>storage.local</code> if you enable “Save password”</li>
+      <li>Optional URL rewrite settings: workspace domain suffix, API host template, API gateway prefix</li>
+    </ul>
+    <p>
+      This data stays on your device inside Chrome until you change it, clear extension data,
+      or uninstall the extension.
+    </p>
+
+    <h3>2.2 Processed locally (not sent to the developer)</h3>
+    <ul>
+      <li>Network requests and responses captured while recording (HAR format)</li>
+      <li>HAR or ZIP files you open in the built-in viewer</li>
+      <li>Files saved to your computer via Chrome Downloads</li>
+    </ul>
+    <p>
+      HAR files may contain sensitive information visible in the recorded tab (URLs, headers,
+      cookies, request/response bodies, tokens). You control where those files are stored and shared.
+    </p>
+
+    <h3>2.3 Transmitted when you use <strong>Send</strong> (only on your action)</h3>
+    <p>If you click <strong>Send</strong> in the viewer, the extension:</p>
+    <ul>
+      <li>Sends your login and password to the <strong>Token URL</strong> you configured (OAuth password grant), over HTTPS if that URL uses HTTPS</li>
+      <li>Sends a GraphQL request to the URL taken from the selected HAR entry (optionally rewritten using your URL settings)</li>
+      <li>Includes an <code>Authorization: Bearer …</code> header and an <code>x-login</code> header with your configured login</li>
+    </ul>
+    <p>
+      Those requests go to <strong>endpoints you choose</strong>, not to the extension developer.
+      We do not control those third-party services. Review their privacy policies separately.
+    </p>
+
+    <h3>2.4 Recording (Start / Stop)</h3>
+    <p>
+      When you start recording, the extension attaches the Chrome Debugger Protocol to the
+      active tab to capture network activity. Chrome shows a banner that the extension started debugging the browser (wording depends on Chrome language).
+      Recording stops when you click Stop or detach the debugger. Captured data is written to a
+      local HAR/ZIP file only if you save it.
+    </p>
+
+    <h2>3. What we do not do</h2>
+    <ul>
+      <li>We do not sell user data</li>
+      <li>We do not use data for advertising or creditworthiness</li>
+      <li>We do not collect data on developer-operated servers</li>
+      <li>We do not use tracking or analytics SDKs in the extension</li>
+    </ul>
+
+    <h2>4. Chrome permissions (why they are needed)</h2>
+    <ul>
+      <li><strong>debugger</strong> — capture network traffic with response bodies during user-initiated recording</li>
+      <li><strong>downloads</strong> — save HAR ZIP files to your device</li>
+      <li><strong>tabs</strong> — identify the active tab when you start recording</li>
+      <li><strong>storage</strong> — save your settings locally</li>
+      <li><strong>host_permissions (&lt;all_urls&gt;)</strong> — Send requests to Token URL and API URLs you configure or that appear in HAR entries</li>
+    </ul>
+
+    <h2>5. Data retention and deletion</h2>
+    <ul>
+      <li>Settings: until you edit, clear extension site data, or uninstall</li>
+      <li>OAuth access tokens: cached in the extension service worker for up to about 10 minutes, then refreshed on next Send</li>
+      <li>HAR files: remain wherever you saved them on your device</li>
+    </ul>
+    <p>
+      To remove extension-held data: open Chrome extension details → Clear storage, or uninstall
+      <strong>Network HAR Recorder</strong>.
+    </p>
+
+    <h2>6. Security</h2>
+    <p>
+      Passwords are stored in Chrome local storage without additional encryption by the extension.
+      Use Send only with endpoints you trust. Prefer dedicated test accounts where possible.
+    </p>
+
+    <h2>7. Children</h2>
+    <p>The extension is intended for developers and testers, not directed at children under 13.</p>
+
+    <h2>8. Changes</h2>
+    <p>
+      We may update this policy. The “Last updated” date at the top will change when we do.
+      Continued use after changes means you accept the updated policy.
+    </p>
+
+    <h2>9. Contact</h2>
+    <p>
+      Questions about this policy or the extension:
+      <a href="mailto:nikhailor@gmail.com">nikhailor@gmail.com</a>
+    </p>
+  </main>
+</body>
+</html>

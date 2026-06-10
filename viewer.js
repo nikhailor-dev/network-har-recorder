@@ -6,8 +6,9 @@ let harFileName = 'network.har';
 let selectedIndex = -1;
 let filteredEntries = [];
 let layoutReady = false;
-let adminConfigured = false;
+let authConfigured = false;
 let sendInFlight = false;
+let urlRewriteConfig = {};
 
 const metaEl = document.getElementById('meta');
 const contentEl = document.getElementById('content');
@@ -62,7 +63,7 @@ function renderSelection(index) {
   const copyVariablesBtn = document.getElementById('copyVariablesBtn');
   const copyResponseBtn = document.getElementById('copyResponseBtn');
   const copyUrlBtn = document.getElementById('copyUrlBtn');
-  const sendAdminBtn = document.getElementById('sendAdminBtn');
+  const sendBtn = document.getElementById('sendBtn');
   const responseStatusEl = document.getElementById('responseStatus');
 
   if (index < 0 || !harData?.log?.entries[index]) {
@@ -84,13 +85,13 @@ function renderSelection(index) {
     if (copyVariablesBtn) copyVariablesBtn.disabled = true;
     if (copyResponseBtn) copyResponseBtn.disabled = true;
     if (copyUrlBtn) copyUrlBtn.disabled = true;
-    if (sendAdminBtn) sendAdminBtn.disabled = true;
+    if (sendBtn) sendBtn.disabled = true;
     if (responseStatusEl) responseStatusEl.textContent = '';
     return;
   }
 
   const entry = harData.log.entries[index];
-  const postman = formatPostmanParts(entry);
+  const postman = formatPostmanParts(entry, urlRewriteConfig);
   const responseText = formatResponseBody(entry);
 
   requestEl.textContent = postman.queryDisplay ?? '—';
@@ -137,36 +138,36 @@ function renderSelection(index) {
     responseStatusEl.textContent = '';
     responseStatusEl.className = 'response-status';
   }
-  updateSendAdminButton(entry, postman);
+  updateSendButton(entry, postman);
 }
 
-function sendAdminDisabledReason(entry, postman, payload) {
+function sendDisabledReason(entry, postman, payload) {
   if (!postman?.postmanUrl) {
-    return 'Нет URL';
+    return 'No URL';
   }
   if (!payload?.query) {
     if (isGraphqlEntry(entry)) {
-      return 'Нет query в HAR — перезапишите лог (тело POST не сохранилось)';
+      return 'No query in HAR — re-record (POST body was not saved)';
     }
-    return 'Не GraphQL запрос';
+    return 'Not a GraphQL request';
   }
   return '';
 }
 
-function updateSendAdminButton(entry, postman) {
-  const sendAdminBtn = document.getElementById('sendAdminBtn');
-  if (!sendAdminBtn) {
+function updateSendButton(entry, postman) {
+  const sendBtn = document.getElementById('sendBtn');
+  if (!sendBtn) {
     return;
   }
   const payload = resolveGraphqlSendPayload(entry, postman);
-  const canSend = Boolean(postman.postmanUrl && payload?.query && !sendInFlight);
-  sendAdminBtn.disabled = !canSend;
+  const canSend = Boolean(postman.postmanUrl && payload?.query && !sendInFlight && authConfigured);
+  sendBtn.disabled = !canSend;
   if (canSend) {
-    sendAdminBtn.title = adminConfigured
-      ? 'POST через ISSO (admin_login) + x-login, как GraphQLRequest в автотестах'
-      : 'Заполните admin_login / admin_password выше и нажмите Сохранить';
+    sendBtn.title = 'POST with OAuth token from settings + custom headers';
+  } else if (!authConfigured) {
+    sendBtn.title = 'Fill in settings (Token URL, Client ID, Login, Password)';
   } else {
-    sendAdminBtn.title = sendAdminDisabledReason(entry, postman, payload) || 'Send недоступен';
+    sendBtn.title = sendDisabledReason(entry, postman, payload) || 'Send unavailable';
   }
 }
 
@@ -215,143 +216,39 @@ function showLiveResponse(bodyText, status, statusText, elapsedMs) {
   }
 }
 
-async function readAdminConfigured() {
-  const loginEl = document.getElementById('adminLogin');
-  const passwordEl = document.getElementById('adminPassword');
-  const login = loginEl?.value?.trim() || '';
-  const password = passwordEl?.value || '';
-  if (login && password) {
-    return true;
-  }
-  const data = await chrome.storage.local.get(['adminLogin', 'adminPassword']);
-  return Boolean(data.adminLogin?.trim() && data.adminPassword);
+async function refreshAuthConfigured() {
+  const response = await chrome.runtime.sendMessage({ action: 'getAuthConfigured' });
+  authConfigured = Boolean(response?.configured);
 }
 
-async function loadAdminFields() {
-  const data = await chrome.storage.local.get(['adminLogin', 'adminPassword', 'adminPanelCollapsed']);
-  const loginEl = document.getElementById('adminLogin');
-  const passwordEl = document.getElementById('adminPassword');
-  if (loginEl && data.adminLogin) {
-    loginEl.value = data.adminLogin;
-  }
-  if (passwordEl && data.adminPassword) {
-    passwordEl.value = data.adminPassword;
-  }
-  adminConfigured = await readAdminConfigured();
-  const collapsed = data.adminPanelCollapsed !== false;
-  setAdminPanelCollapsed(collapsed, false);
-  updateAdminCollapsedHint();
+async function loadUrlRewriteConfig() {
+  const data = await chrome.storage.local.get(['workspaceSuffix', 'apiHostTemplate', 'apiGatewayPrefix']);
+  urlRewriteConfig = {
+    workspaceSuffix: data.workspaceSuffix || '',
+    apiHostTemplate: data.apiHostTemplate || '',
+    apiGatewayPrefix: data.apiGatewayPrefix !== undefined ? data.apiGatewayPrefix : '/api-gw',
+  };
 }
 
-function updateAdminCollapsedHint() {
-  const hintEl = document.getElementById('adminCollapsedHint');
-  if (!hintEl) {
-    return;
-  }
-  if (!adminConfigured) {
-    hintEl.textContent = 'не задано';
-    return;
-  }
-  const login = document.getElementById('adminLogin')?.value?.trim() || '';
-  if (login) {
-    hintEl.textContent = `${login.slice(0, 2)}*** · сохранено`;
-  } else {
-    hintEl.textContent = 'сохранено';
-  }
+function openSettings() {
+  chrome.runtime.openOptionsPage();
 }
 
-async function setAdminPanelCollapsed(collapsed, persist = true) {
-  const panel = document.getElementById('adminPanel');
-  const toggleBtn = document.getElementById('adminToggleBtn');
-  const iconEl = document.getElementById('adminToggleIcon');
-  if (!panel) {
-    return;
-  }
-  panel.classList.toggle('collapsed', collapsed);
-  if (toggleBtn) {
-    toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-  }
-  if (iconEl) {
-    iconEl.textContent = collapsed ? '▶' : '▼';
-  }
-  if (persist) {
-    await chrome.storage.local.set({ adminPanelCollapsed: collapsed });
-  }
+function initSettingsLink() {
+  document.getElementById('settingsBtn')?.addEventListener('click', openSettings);
 }
 
-async function toggleAdminPanel() {
-  const panel = document.getElementById('adminPanel');
-  const collapsed = panel?.classList.contains('collapsed');
-  await setAdminPanelCollapsed(!collapsed);
+function initSendButton() {
+  document.getElementById('sendBtn')?.addEventListener('click', sendSelectedRequest);
 }
 
-async function saveAdminFields(showStatus = true) {
-  const loginEl = document.getElementById('adminLogin');
-  const passwordEl = document.getElementById('adminPassword');
-  const statusEl = document.getElementById('adminSaveStatus');
-  let login = loginEl?.value?.trim() || '';
-  let password = passwordEl?.value || '';
-
-  if (!login || !password) {
-    const stored = await chrome.storage.local.get(['adminLogin', 'adminPassword']);
-    login = login || stored.adminLogin?.trim() || '';
-    password = password || stored.adminPassword || '';
-  }
-
-  if (!login || !password) {
-    if (showStatus && statusEl) {
-      statusEl.textContent = 'Укажите логин и пароль';
-      statusEl.className = 'error';
-    }
-    adminConfigured = false;
-    return false;
-  }
-
-  await chrome.storage.local.set({ adminLogin: login, adminPassword: password });
-  adminConfigured = true;
-  updateAdminCollapsedHint();
-
-  if (showStatus && statusEl) {
-    statusEl.textContent = 'Сохранено';
-    statusEl.className = '';
-    setTimeout(() => {
-      if (statusEl.textContent === 'Сохранено') {
-        statusEl.textContent = '';
-      }
-    }, 2000);
-    await setAdminPanelCollapsed(true);
-  }
-
-  if (harData?.log?.entries?.[selectedIndex]) {
-    updateSendAdminButton(
-      harData.log.entries[selectedIndex],
-      formatPostmanParts(harData.log.entries[selectedIndex]),
-    );
-  }
-  return true;
-}
-
-function initAdminFields() {
-  document.getElementById('adminToggleBtn')?.addEventListener('click', toggleAdminPanel);
-  document.getElementById('saveAdminBtn')?.addEventListener('click', () => saveAdminFields(true));
-  for (const id of ['adminLogin', 'adminPassword']) {
-    document.getElementById(id)?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') saveAdminFields(true);
-    });
-  }
-}
-
-function initSendAdminButton() {
-  document.getElementById('sendAdminBtn')?.addEventListener('click', sendSelectedAsAdmin);
-}
-
-async function sendSelectedAsAdmin() {
+async function sendSelectedRequest() {
   if (sendInFlight || selectedIndex < 0 || !harData?.log?.entries[selectedIndex]) {
     return;
   }
 
   const entry = harData.log.entries[selectedIndex];
-  const postman = formatPostmanParts(entry);
+  const postman = formatPostmanParts(entry, urlRewriteConfig);
   const payload = resolveGraphqlSendPayload(entry, postman);
   const url = postman.postmanUrl;
 
@@ -359,30 +256,23 @@ async function sendSelectedAsAdmin() {
     return;
   }
 
-  const saved = await saveAdminFields(false);
-  if (!saved) {
-    await setAdminPanelCollapsed(false);
-    const statusEl = document.getElementById('adminSaveStatus');
-    if (statusEl) {
-      statusEl.textContent = 'Сначала admin_login и admin_password';
-      statusEl.className = 'error';
-    }
-    document.getElementById('adminLogin')?.focus();
+  if (!authConfigured) {
+    openSettings();
     return;
   }
 
-  const sendAdminBtn = document.getElementById('sendAdminBtn');
-  const label = sendAdminBtn?.dataset.label || 'Send admin';
+  const sendBtn = document.getElementById('sendBtn');
+  const label = sendBtn?.dataset.label || 'Send';
   sendInFlight = true;
   clearResponseForSend();
-  if (sendAdminBtn) {
-    sendAdminBtn.disabled = true;
-    sendAdminBtn.textContent = 'Sending…';
+  if (sendBtn) {
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Sending…';
   }
 
   try {
     const result = await chrome.runtime.sendMessage({
-      action: 'sendGraphqlAdmin',
+      action: 'sendGraphql',
       url,
       payload,
     });
@@ -397,10 +287,10 @@ async function sendSelectedAsAdmin() {
     showLiveResponse(String(error.message || error), null, 'Error');
   } finally {
     sendInFlight = false;
-    if (sendAdminBtn) {
-      sendAdminBtn.textContent = label;
+    if (sendBtn) {
+      sendBtn.textContent = label;
     }
-    updateSendAdminButton(entry, postman);
+    updateSendButton(entry, postman);
   }
 }
 
@@ -511,7 +401,7 @@ function renderLayout() {
           <div class="panel-head">
             <h3>URL</h3>
             <div class="panel-head-actions">
-              <button id="sendAdminBtn" class="copy-btn send-btn" type="button" data-label="Send admin" title="POST через ISSO (admin_login)" disabled>Send admin</button>
+              <button id="sendBtn" class="copy-btn send-btn" type="button" data-label="Send" title="POST with OAuth from settings" disabled>Send</button>
               <button id="copyUrlBtn" class="copy-btn" type="button" data-label="Copy Postman" title="Postman request URL" disabled>Copy Postman</button>
             </div>
           </div>
@@ -556,7 +446,7 @@ function renderLayout() {
     initColumnResizers();
     initPanelSplitters();
     initCopyButtons();
-    initSendAdminButton();
+    initSendButton();
     layoutReady = true;
   }
 }
@@ -774,12 +664,31 @@ async function loadHar() {
   harFileName = response.harFileName || 'network.har';
   metaEl.textContent = `${harData.log.entries.length} requests · ${harFileName}`;
   selectedIndex = harData.log.entries.length > 0 ? 0 : -1;
-  adminConfigured = await readAdminConfigured();
+  await refreshAuthConfigured();
   renderTable();
 }
 
 filterEl.addEventListener('input', renderTable);
 graphqlOnlyEl.addEventListener('change', renderTable);
 
-initAdminFields();
-loadAdminFields().then(() => loadHar());
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') {
+    return;
+  }
+  if (changes.workspaceSuffix || changes.apiHostTemplate || changes.apiGatewayPrefix) {
+    loadUrlRewriteConfig().then(() => renderTable());
+  }
+  if (changes.tokenUrl || changes.clientId || changes.authLogin || changes.authPassword) {
+    refreshAuthConfigured().then(() => {
+      if (harData?.log?.entries?.[selectedIndex]) {
+        updateSendButton(
+          harData.log.entries[selectedIndex],
+          formatPostmanParts(harData.log.entries[selectedIndex], urlRewriteConfig),
+        );
+      }
+    });
+  }
+});
+
+initSettingsLink();
+Promise.all([loadUrlRewriteConfig(), refreshAuthConfigured()]).then(() => loadHar());

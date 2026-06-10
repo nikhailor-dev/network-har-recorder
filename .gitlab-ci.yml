@@ -10,7 +10,7 @@ package:
   script:
     - pwsh -NoProfile -File ./package.ps1
   artifacts:
-    name: network-har-recorder-ws-$CI_COMMIT_SHORT_SHA
+    name: network-har-recorder-$CI_COMMIT_SHORT_SHA
     paths:
       - dist/*.zip
     expire_in: 30 days

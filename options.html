@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Network HAR Recorder — Settings</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px 28px 32px;
+      max-width: 640px;
+      font-family: system-ui, sans-serif;
+      font-size: 14px;
+      color: #202124;
+      line-height: 1.45;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 20px;
+    }
+    .version {
+      margin-bottom: 20px;
+      font-size: 12px;
+      color: #80868b;
+    }
+    section {
+      margin-bottom: 28px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid #eceff1;
+    }
+    section:last-of-type {
+      border-bottom: none;
+    }
+    h2 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+    .hint {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: #5f6368;
+    }
+    label {
+      display: block;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: #3c4043;
+    }
+    label span {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="url"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    input:focus {
+      outline: 2px solid #1a73e8;
+      border-color: #1a73e8;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 12px;
+      font-size: 13px;
+      color: #3c4043;
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-row input {
+      width: auto;
+      margin: 0;
+      cursor: pointer;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    button {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 6px;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: #1765cc; }
+    #status {
+      font-size: 13px;
+      color: #137333;
+    }
+    #status.error { color: #c5221f; }
+    .privacy {
+      font-size: 12px;
+      color: #80868b;
+    }
+    .headers-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .headers-table th {
+      text-align: left;
+      font-weight: 600;
+      color: #5f6368;
+      padding: 0 8px 6px 0;
+    }
+    .headers-table td {
+      padding: 0 8px 8px 0;
+      vertical-align: top;
+    }
+    .headers-table td:last-child {
+      padding-right: 0;
+    }
+    .headers-table input {
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <h1>Settings</h1>
+  <div id="version" class="version"></div>
+
+  <section>
+    <h2>Authentication (Send)</h2>
+    <p class="hint">OAuth password grant: Token URL, Client ID, Login, and Password are used to obtain a Bearer token. Use <code>{login}</code> in Send headers below to insert Login. Password is kept until the browser closes unless you enable Save password.</p>
+    <label>
+      <span>Token URL</span>
+      <input id="tokenUrl" type="url" spellcheck="false" placeholder="https://auth.example.com/oauth/token" autocomplete="off">
+    </label>
+    <label>
+      <span>Client ID</span>
+      <input id="clientId" type="text" spellcheck="false" placeholder="my-app-client" autocomplete="off">
+    </label>
+    <label>
+      <span>Login</span>
+      <input id="authLogin" type="text" spellcheck="false" autocomplete="username">
+    </label>
+    <label>
+      <span>Password</span>
+      <input id="authPassword" type="password" autocomplete="current-password">
+    </label>
+    <label class="checkbox-row">
+      <input id="savePassword" type="checkbox">
+      <span>Save password (otherwise until browser closes)</span>
+    </label>
+  </section>
+
+  <section>
+    <h2>Send headers</h2>
+    <p class="hint">Extra HTTP headers for GraphQL Send (besides <code>Authorization</code>, <code>Content-Type</code>, <code>Accept</code>). Use <code>{login}</code> in values to insert Login from above. Empty name — row is skipped.</p>
+    <table class="headers-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Value</th>
+        </tr>
+      </thead>
+      <tbody id="customHeadersBody">
+        <tr>
+          <td><input type="text" class="header-name" spellcheck="false" placeholder="x-login" autocomplete="off"></td>
+          <td><input type="text" class="header-value" spellcheck="false" placeholder="{login}" autocomplete="off"></td>
+        </tr>
+        <tr>
+          <td><input type="text" class="header-name" spellcheck="false" placeholder="X-Custom" autocomplete="off"></td>
+          <td><input type="text" class="header-value" spellcheck="false" autocomplete="off"></td>
+        </tr>
+        <tr>
+          <td><input type="text" class="header-name" spellcheck="false" autocomplete="off"></td>
+          <td><input type="text" class="header-value" spellcheck="false" autocomplete="off"></td>
+        </tr>
+        <tr>
+          <td><input type="text" class="header-name" spellcheck="false" autocomplete="off"></td>
+          <td><input type="text" class="header-value" spellcheck="false" autocomplete="off"></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>GraphQL URL rewrite</h2>
+    <p class="hint">Optional. If empty, Send uses the URL from HAR as-is.</p>
+    <label>
+      <span>Workspace domain suffix</span>
+      <input id="workspaceSuffix" type="text" spellcheck="false" placeholder="example.com">
+    </label>
+    <label>
+      <span>API host template</span>
+      <input id="apiHostTemplate" type="text" spellcheck="false" placeholder="{stand}.api.example.com">
+    </label>
+    <label>
+      <span>API gateway prefix (strip from path)</span>
+      <input id="apiGatewayPrefix" type="text" spellcheck="false" placeholder="/api-gw">
+    </label>
+  </section>
+
+  <div class="actions">
+    <button id="saveBtn" type="button">Save</button>
+    <span id="status"></span>
+  </div>
+  <p class="privacy">
+    On Send, login and password are sent to your Token URL; the GraphQL request goes to the HAR URL.
+    Privacy policy:
+    <a href="https://nikhailor-dev.github.io/network-har-recorder/privacy.html" target="_blank" rel="noopener">Privacy policy</a>
+    · <a href="mailto:nikhailor@gmail.com">nikhailor@gmail.com</a>
+  </p>
+
+  <script src="options.js"></script>
+</body>
+</html>

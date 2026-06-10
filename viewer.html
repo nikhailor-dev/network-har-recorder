@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Network HAR Recorder WS — viewer</title>
+  <title>Network HAR Recorder — viewer</title>
   <style>
     :root {
       --row-h: 33px;
@@ -57,80 +57,7 @@
       user-select: none;
       cursor: pointer;
     }
-    .admin-panel {
-      border-bottom: 1px solid #eceff1;
-      background: #fff;
-      flex-shrink: 0;
-    }
-    .admin-panel-head {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 6px 16px;
-      min-height: 34px;
-    }
-    .admin-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 8px;
-      margin: 0;
-      border: 1px solid transparent;
-      border-radius: 4px;
-      background: transparent;
-      font-size: 12px;
-      font-weight: 600;
-      color: #5f6368;
-      cursor: pointer;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-    .admin-toggle:hover {
-      background: #f1f3f4;
-      border-color: #dadce0;
-    }
-    .admin-toggle-icon {
-      font-size: 10px;
-      width: 12px;
-      text-align: center;
-      color: #80868b;
-    }
-    .admin-collapsed-hint {
-      font-size: 12px;
-      color: #80868b;
-    }
-    .admin-toolbar {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px 12px;
-      padding: 0 16px 8px;
-      background: #fff;
-    }
-    .admin-panel.collapsed .admin-toolbar {
-      display: none;
-    }
-    .admin-toolbar label {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: #5f6368;
-      white-space: nowrap;
-    }
-    .admin-toolbar input {
-      width: 160px;
-      padding: 5px 8px;
-      border: 1px solid #dadce0;
-      border-radius: 4px;
-      font-size: 13px;
-    }
-    .admin-toolbar input:focus {
-      outline: 2px solid #1a73e8;
-      border-color: #1a73e8;
-    }
-    #adminPassword { width: 140px; }
-    #saveAdminBtn {
+    .settings-link {
       padding: 5px 12px;
       border: 1px solid #dadce0;
       border-radius: 4px;
@@ -138,13 +65,12 @@
       font-size: 12px;
       cursor: pointer;
       color: #1a73e8;
+      white-space: nowrap;
     }
-    #saveAdminBtn:hover { background: #e8f0fe; border-color: #1a73e8; }
-    #adminSaveStatus {
-      font-size: 12px;
-      color: #137333;
+    .settings-link:hover {
+      background: #e8f0fe;
+      border-color: #1a73e8;
     }
-    #adminSaveStatus.error { color: #c5221f; }
     .page {
       flex: 1;
       min-height: 0;
@@ -416,30 +342,10 @@
   <div class="toolbar">
     <input id="filter" type="search" placeholder="Filter URL, method, status…">
     <label class="checkbox-filter">
-      <input id="graphqlOnly" type="checkbox">
+      <input id="graphqlOnly" type="checkbox" checked>
       GraphQL only
     </label>
-  </div>
-  <div class="admin-panel collapsed" id="adminPanel">
-    <div class="admin-panel-head">
-      <button id="adminToggleBtn" class="admin-toggle" type="button" aria-expanded="false" title="Показать / скрыть admin_login и admin_password">
-        <span class="admin-toggle-icon" id="adminToggleIcon">▶</span>
-        <span>ISSO admin</span>
-      </button>
-      <span id="adminCollapsedHint" class="admin-collapsed-hint"></span>
-    </div>
-    <div class="admin-toolbar" id="adminPanelBody">
-      <label>
-        admin_login
-        <input id="adminLogin" type="text" autocomplete="username" spellcheck="false" placeholder="логин ISSO">
-      </label>
-      <label>
-        admin_password
-        <input id="adminPassword" type="password" autocomplete="current-password" placeholder="пароль">
-      </label>
-      <button id="saveAdminBtn" type="button">Сохранить</button>
-      <span id="adminSaveStatus"></span>
-    </div>
+    <button id="settingsBtn" class="settings-link" type="button" title="Token URL, Client ID, Login, Password">Settings</button>
   </div>
   <div id="content" class="empty">Loading…</div>
   <script src="zip.js"></script>

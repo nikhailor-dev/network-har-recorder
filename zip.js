@@ -84,18 +84,18 @@ function readZipEntryAt(bytes, offset) {
   if (bytes[offset] !== 0x50 || bytes[offset + 1] !== 0x4b) return null;
 
   const view = new DataView(bytes.buffer, bytes.byteOffset + offset, bytes.byteLength - offset);
-  if (view.getUint16(8, true) !== 0) throw new Error('Поддерживается только ZIP без сжатия');
+  if (view.getUint16(8, true) !== 0) throw new Error('Only uncompressed ZIP is supported');
 
   const crc = view.getUint32(14, true);
   const size = view.getUint32(18, true);
   const nameLen = view.getUint16(26, true);
   const extraLen = view.getUint16(28, true);
   const dataStart = offset + 30 + nameLen + extraLen;
-  if (dataStart + size > bytes.length) throw new Error('Повреждённый ZIP-архив');
+  if (dataStart + size > bytes.length) throw new Error('Corrupt ZIP archive');
 
   const fileName = new TextDecoder().decode(bytes.subarray(offset + 30, offset + 30 + nameLen));
   const data = bytes.subarray(dataStart, dataStart + size);
-  if (crc32(data) !== crc) throw new Error('CRC ZIP не совпадает');
+  if (crc32(data) !== crc) throw new Error('ZIP CRC mismatch');
 
   return { fileName, text: new TextDecoder().decode(data), nextOffset: dataStart + size };
 }
@@ -116,6 +116,6 @@ function readZipHarEntry(bytes) {
     offset = entry.nextOffset;
   }
 
-  if (!foundZip) throw new Error('Не ZIP-архив');
-  throw new Error('В ZIP нет HAR-файла (.har)');
+  if (!foundZip) throw new Error('Not a ZIP archive');
+  throw new Error('No HAR file (.har) in ZIP');
 }
