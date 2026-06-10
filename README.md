@@ -25,15 +25,13 @@ Load unpacked — корень репозитория. После правок �
 
 Только файлы расширения: `manifest.json`, `background.js`, `viewer.js`, `popup.*`, `har-utils.js`, `zip.js`, `open.*`, `info.*`, `guide.txt`, скрипты сборки.
 
-## GitLab
+## Репозиторий
+
+https://gitlab.services.mts.ru/customer-experience/autotests/network-har-recorder-ws
+
+## GitLab (первый push)
 
 ```bash
-cd network-har-recorder-ws
-git init
-git add .
-git commit -m "Initial commit: Network HAR Recorder WS v1.0"
-git remote add origin git@gitlab.services.mts.ru:<group>/network-har-recorder-ws.git
+git remote add origin https://gitlab.services.mts.ru/customer-experience/autotests/network-har-recorder-ws.git
 git push -u origin main
 ```
-
-Замените `<group>` на ваш namespace.
