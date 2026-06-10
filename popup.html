@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Network HAR Recorder WS</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 14px 16px 12px;
+      min-width: 300px;
+      font-family: system-ui, sans-serif;
+      font-size: 14px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 16px;
+    }
+    .version {
+      margin-bottom: 10px;
+      font-size: 11px;
+      color: #888;
+    }
+    .status {
+      margin-bottom: 10px;
+      color: #444;
+    }
+    .status.recording {
+      color: #c62828;
+      font-weight: 600;
+    }
+    .buttons {
+      display: flex;
+      gap: 6px;
+    }
+    button {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 8px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    #startBtn { background: #2e7d32; color: #fff; }
+    #stopBtn { background: #c62828; color: #fff; }
+    #openBtn { background: #1565c0; color: #fff; }
+    #infoBtn { background: #5f6368; color: #fff; margin-top: 6px; width: 100%; }
+    .hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #666;
+      line-height: 1.4;
+    }
+    .error {
+      margin-top: 8px;
+      color: #c62828;
+      font-size: 12px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>Network HAR Recorder WS</h1>
+  <div id="version" class="version"></div>
+  <div id="status" class="status">Остановлено</div>
+  <div class="buttons">
+    <button id="startBtn" type="button">Старт</button>
+    <button id="stopBtn" type="button" disabled>Стоп</button>
+    <button id="openBtn" type="button">Открыть</button>
+  </div>
+  <button id="infoBtn" type="button">Информация</button>
+  <p class="hint">Открыть → вкладка выбора .har или .zip с HAR внутри.</p>
+  <div id="error" class="error"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

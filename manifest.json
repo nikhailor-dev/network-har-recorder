@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Network HAR Recorder WS",
+  "version": "1.0",
+  "description": "Record active tab network traffic and export HAR as ZIP",
+  "permissions": ["debugger", "downloads", "tabs", "storage"],
+  "host_permissions": [
+    "https://isso-dev.mts.ru/*",
+    "https://*.api.cx-workspace.mts-corp.ru/*",
+    "https://*.cx-workspace.mts-corp.ru/*"
+  ],
+  "action": {
+    "default_title": "Network HAR Recorder WS",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

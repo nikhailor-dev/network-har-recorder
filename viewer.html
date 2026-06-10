@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Network HAR Recorder WS — viewer</title>
+  <style>
+    :root {
+      --row-h: 33px;
+      --head-h: 34px;
+      --table-rows: 6;
+      --middle-h: calc(var(--head-h) + var(--table-rows) * var(--row-h));
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      font-size: 13px;
+      color: #202124;
+      background: #fff;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid #dadce0;
+      background: #f8f9fa;
+      flex-shrink: 0;
+    }
+    header h1 { margin: 0; font-size: 15px; font-weight: 600; }
+    header .meta { color: #5f6368; font-size: 12px; }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      border-bottom: 1px solid #eceff1;
+      flex-shrink: 0;
+    }
+    #filter {
+      flex: 1;
+      max-width: 420px;
+      padding: 6px 10px;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .checkbox-filter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      white-space: nowrap;
+      user-select: none;
+      cursor: pointer;
+    }
+    .admin-panel {
+      border-bottom: 1px solid #eceff1;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .admin-panel-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 16px;
+      min-height: 34px;
+    }
+    .admin-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      margin: 0;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      color: #5f6368;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .admin-toggle:hover {
+      background: #f1f3f4;
+      border-color: #dadce0;
+    }
+    .admin-toggle-icon {
+      font-size: 10px;
+      width: 12px;
+      text-align: center;
+      color: #80868b;
+    }
+    .admin-collapsed-hint {
+      font-size: 12px;
+      color: #80868b;
+    }
+    .admin-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      padding: 0 16px 8px;
+      background: #fff;
+    }
+    .admin-panel.collapsed .admin-toolbar {
+      display: none;
+    }
+    .admin-toolbar label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #5f6368;
+      white-space: nowrap;
+    }
+    .admin-toolbar input {
+      width: 160px;
+      padding: 5px 8px;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .admin-toolbar input:focus {
+      outline: 2px solid #1a73e8;
+      border-color: #1a73e8;
+    }
+    #adminPassword { width: 140px; }
+    #saveAdminBtn {
+      padding: 5px 12px;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      background: #fff;
+      font-size: 12px;
+      cursor: pointer;
+      color: #1a73e8;
+    }
+    #saveAdminBtn:hover { background: #e8f0fe; border-color: #1a73e8; }
+    #adminSaveStatus {
+      font-size: 12px;
+      color: #137333;
+    }
+    #adminSaveStatus.error { color: #c5221f; }
+    .page {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .middle-pane {
+      flex: 0 0 var(--middle-h);
+      height: var(--middle-h);
+      min-height: var(--middle-h);
+      display: flex;
+      min-width: 0;
+    }
+    .table-pane {
+      flex: 1 1 80%;
+      overflow: auto;
+      min-width: 120px;
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+    }
+    thead { position: sticky; top: 0; z-index: 3; }
+    th, td {
+      padding: 0 10px;
+      height: var(--row-h);
+      max-height: var(--row-h);
+      line-height: var(--row-h);
+      text-align: left;
+      border-bottom: 1px solid #f1f3f4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      height: var(--head-h);
+      max-height: var(--head-h);
+      line-height: var(--head-h);
+      background: #fff;
+      z-index: 4;
+      font-weight: 600;
+      color: #5f6368;
+      font-size: 12px;
+      user-select: none;
+      box-shadow: 0 1px 0 #dadce0;
+    }
+    td.col-path { max-width: 0; }
+    th .th-label {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 6px;
+    }
+    th .col-resizer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 6px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 3;
+    }
+    .col-resizer:hover,
+    body.col-resizing th .col-resizer {
+      background: rgba(26, 115, 232, 0.25);
+    }
+    tr { cursor: pointer; }
+    tr:hover { background: #f8f9fa; }
+    tr.selected { background: #e8f0fe; }
+    .status-2xx { color: #137333; }
+    .status-3xx { color: #1967d2; }
+    .status-4xx, .status-5xx { color: #c5221f; }
+    .splitter {
+      flex-shrink: 0;
+      background: #eceff1;
+      z-index: 4;
+    }
+    .splitter:hover,
+    body.split-resizing .splitter {
+      background: #1a73e8;
+    }
+    .splitter-v { width: 5px; cursor: col-resize; }
+    .splitter-h { height: 5px; cursor: row-resize; }
+    .bottom-pane {
+      flex: 1 1 auto;
+      min-height: 120px;
+      display: flex;
+      min-width: 0;
+    }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 100px;
+      background: #fafafa;
+    }
+    .headers-sidebar {
+      flex: 0 0 20%;
+      min-width: 140px;
+      max-width: 45%;
+      border-left: 1px solid #dadce0;
+    }
+    #requestColumn,
+    #responsePane {
+      flex: 1 1 50%;
+    }
+    #requestColumn {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-right: 1px solid #eceff1;
+    }
+    .postman-url-panel {
+      flex-shrink: 0;
+      border-bottom: 1px solid #dadce0;
+    }
+    .postman-url-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px 10px;
+      background: #fafafa;
+    }
+    .postman-method {
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: #c78400;
+      min-width: 42px;
+      text-align: center;
+    }
+    .postman-url-input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 8px;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: ui-monospace, Consolas, monospace;
+      color: #202124;
+      background: #fff;
+      cursor: text;
+    }
+    .postman-url-input:focus {
+      outline: 2px solid #1a73e8;
+      border-color: #1a73e8;
+    }
+    .postman-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    #requestPane {
+      flex: 0 0 80%;
+      min-height: 80px;
+    }
+    #variablesPane {
+      flex: 0 0 20%;
+      min-height: 48px;
+      border-top: 1px solid #dadce0;
+    }
+    .panel-head > h3 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: #5f6368;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px 6px 12px;
+      border-bottom: 1px solid #eceff1;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .panel-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .panel-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .response-status {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .response-status.status-2xx { color: #137333; }
+    .response-status.status-3xx { color: #1967d2; }
+    .response-status.status-4xx,
+    .response-status.status-5xx { color: #c5221f; }
+    .copy-btn.send-btn {
+      color: #137333;
+      border-color: #cce8d0;
+    }
+    .copy-btn.send-btn:hover:not(:disabled) {
+      background: #e6f4ea;
+      border-color: #137333;
+    }
+    .copy-btn {
+      padding: 4px 10px;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      background: #fff;
+      font-size: 12px;
+      cursor: pointer;
+      color: #1a73e8;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover:not(:disabled) {
+      background: #e8f0fe;
+      border-color: #1a73e8;
+    }
+    .copy-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+      color: #80868b;
+    }
+    .panel-body {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 8px 10px;
+    }
+    pre {
+      margin: 0;
+      padding: 8px;
+      background: #fff;
+      border: 1px solid #eceff1;
+      border-radius: 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .empty, .error { padding: 24px 16px; color: #5f6368; }
+    .error { color: #c5221f; }
+    body.col-resizing,
+    body.split-resizing {
+      cursor: col-resize;
+      user-select: none;
+    }
+    body.split-resizing.row {
+      cursor: row-resize;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Network</h1>
+    <span id="meta" class="meta"></span>
+  </header>
+  <div class="toolbar">
+    <input id="filter" type="search" placeholder="Filter URL, method, status…">
+    <label class="checkbox-filter">
+      <input id="graphqlOnly" type="checkbox">
+      GraphQL only
+    </label>
+  </div>
+  <div class="admin-panel collapsed" id="adminPanel">
+    <div class="admin-panel-head">
+      <button id="adminToggleBtn" class="admin-toggle" type="button" aria-expanded="false" title="Показать / скрыть admin_login и admin_password">
+        <span class="admin-toggle-icon" id="adminToggleIcon">▶</span>
+        <span>ISSO admin</span>
+      </button>
+      <span id="adminCollapsedHint" class="admin-collapsed-hint"></span>
+    </div>
+    <div class="admin-toolbar" id="adminPanelBody">
+      <label>
+        admin_login
+        <input id="adminLogin" type="text" autocomplete="username" spellcheck="false" placeholder="логин ISSO">
+      </label>
+      <label>
+        admin_password
+        <input id="adminPassword" type="password" autocomplete="current-password" placeholder="пароль">
+      </label>
+      <button id="saveAdminBtn" type="button">Сохранить</button>
+      <span id="adminSaveStatus"></span>
+    </div>
+  </div>
+  <div id="content" class="empty">Loading…</div>
+  <script src="zip.js"></script>
+  <script src="har-utils.js"></script>
+  <script src="viewer.js"></script>
+</body>
+</html>

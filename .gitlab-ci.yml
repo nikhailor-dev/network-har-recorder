@@ -1,0 +1,18 @@
+stages:
+  - build
+
+variables:
+  GIT_DEPTH: 1
+
+package:
+  stage: build
+  image: mcr.microsoft.com/powershell:lts-alpine-3.17
+  script:
+    - pwsh -NoProfile -File ./package.ps1
+  artifacts:
+    name: network-har-recorder-ws-$CI_COMMIT_SHORT_SHA
+    paths:
+      - dist/*.zip
+    expire_in: 30 days
+  rules:
+    - if: $CI_COMMIT_BRANCH
