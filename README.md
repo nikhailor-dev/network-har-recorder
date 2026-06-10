@@ -33,5 +33,5 @@ https://gitlab.services.mts.ru/customer-experience/autotests/network-har-recorde
 
 ```bash
 git remote add origin https://gitlab.services.mts.ru/customer-experience/autotests/network-har-recorder-ws.git
-git push -u origin main
+git push -u origin master
 ```
