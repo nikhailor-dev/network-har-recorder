@@ -77,7 +77,7 @@
     <ul>
       <li>Sends your login and password to the <strong>Token URL</strong> you configured (OAuth password grant), over HTTPS if that URL uses HTTPS</li>
       <li>Sends a GraphQL request to the URL taken from the selected HAR entry (optionally rewritten using your URL settings)</li>
-      <li>Includes an <code>Authorization: Bearer …</code> header and an <code>x-login</code> header with your configured login</li>
+      <li>Includes an <code>Authorization: Bearer …</code> header and any <strong>custom headers you configure</strong> in Settings (default: <code>x-login</code> with your login)</li>
     </ul>
     <p>
       Those requests go to <strong>endpoints you choose</strong>, not to the extension developer.
@@ -122,7 +122,9 @@
 
     <h2>6. Security</h2>
     <p>
-      Passwords are stored in Chrome local storage without additional encryption by the extension.
+      By default, your password is stored in Chrome <code>storage.session</code> and cleared when the browser closes.
+      If you enable “Save password”, it is stored in <code>storage.local</code> instead.
+      The extension does not add extra encryption on top of Chrome storage.
       Use Send only with endpoints you trust. Prefer dedicated test accounts where possible.
     </p>
 
