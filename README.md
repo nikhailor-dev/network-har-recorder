@@ -2,6 +2,8 @@
 
 Chrome-расширение (MV3): запись Network вкладки → HAR в ZIP, просмотр, Send admin (ISSO).
 
+**Репозиторий:** https://gitlab.services.mts.ru/customer-experience/autotests/network-har-recorder-ws
+
 ## Установка
 
 1. Скачать `network-har-recorder-ws-v*.zip` из CI (Job **package**) или собрать локально.
@@ -24,14 +26,3 @@ Load unpacked — корень репозитория. После правок �
 ## Состав репозитория
 
 Только файлы расширения: `manifest.json`, `background.js`, `viewer.js`, `popup.*`, `har-utils.js`, `zip.js`, `open.*`, `info.*`, `guide.txt`, скрипты сборки.
-
-## Репозиторий
-
-https://gitlab.services.mts.ru/customer-experience/autotests/network-har-recorder-ws
-
-## GitLab (первый push)
-
-```bash
-git remote add origin https://gitlab.services.mts.ru/customer-experience/autotests/network-har-recorder-ws.git
-git push -u origin master
-```
